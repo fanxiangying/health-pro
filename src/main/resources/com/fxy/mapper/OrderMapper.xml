@@ -1,0 +1,135 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.OrderMapper">
+    <insert id="insertOrder" useGeneratedKeys="true" keyProperty="id">
+        insert into h_order(order_no,user_id,total_price,pay_status,pay_method)
+        values (#{orderNo},#{userId},#{totalPrice},#{payStatus},#{payMethod})
+    </insert>
+    <update id="updatePayStatus">
+        update h_order set pay_status = #{status} where order_no = #{orderNo}
+    </update>
+
+    <select id="selectByUserId" resultType="com.fxy.pojo.Order">
+        select * from h_order
+        where user_id=#{userId}
+    </select>
+    <select id="list" resultType="com.fxy.vo.OrderVO">
+        select * from h_order
+        <where>
+            <if test="userId!=null">
+                user_id=#{userId}
+            </if>
+        </where>
+        limit #{start},#{pageSize}
+    </select>
+    <!-- 查询订单 -->
+    <select id="selectOrderWithProjectsByUserId" resultType="com.fxy.vo.OrderVO">
+        select
+            id,
+            order_no as orderNo,
+            user_id as userId,
+            total_price as totalPrice,
+            pay_status as payStatus,
+            pay_method as payMethod
+        from h_order
+        where user_id = #{userId}
+        order by id desc
+    </select>
+
+    <select id="selectProjectsByOrderId" resultType="com.fxy.vo.ProjectVO">
+        select
+            d.project_id as projectId,
+            p.name as projectName,
+            d.price as price
+        from h_order_detail d
+                 join h_project p on d.project_id = p.id
+        where d.order_id = #{orderId}
+    </select>
+
+    <insert id="insertOrderDetail">
+        insert into h_order_detail(order_id, project_id, price)
+        values (#{orderId}, #{projectId}, #{price})
+    </insert>
+    <insert id="insertCheck">
+        insert into h_check(order_id, number, status)
+        values (#{orderId}, #{number}, #{status})
+    </insert>
+
+    <select id="count" resultType="int">
+        select count(*)
+        from h_order
+        <where>
+            <if test="userId!=null">
+                user_id=#{userId}
+            </if>
+        </where>
+    </select>
+
+    <select id="selectProjectsWithItemsByOrderId" resultMap="projectWithItemsMap">
+        select
+            d.project_id as projectId,
+            p.name       as projectName,
+            d.price      as price,
+            i.id         as itemId,
+            i.name       as itemName,
+            i.status     as itemStatus,
+            i.min_value  as minVal,
+            i.max_value  as maxVal
+        from h_order_detail d
+                 join h_project p on d.project_id = p.id
+                 left join h_item i on find_in_set(i.id, d.selected_item_ids)
+        where d.order_id = #{orderId}
+    </select>
+    <select id="selectItemsWithResumeByOrderId" resultMap="reportMap">
+        SELECT
+            p.id        AS projectId,
+            p.name      AS projectName,
+            i.id        AS itemId,
+            i.name      AS itemName,
+            r.result    AS resume
+        FROM h_order_detail d
+                 JOIN h_project p ON p.id = d.project_id
+                 JOIN h_project_item pi ON pi.project_id = p.id
+                 JOIN h_item i ON i.id = pi.item_id
+                 LEFT JOIN h_item_resume r
+                           ON r.order_id = d.order_id
+                               AND r.project_id = p.id
+                               AND r.item_id = i.id
+        WHERE d.order_id = #{orderId}
+        ORDER BY p.id, i.id
+    </select>
+    <select id="sumAmountByMonth" resultType="java.util.Map">
+        SELECT
+            DATE_FORMAT(o.add_time, '%Y-%m') AS month,
+            SUM(d.price) AS totalAmount
+        FROM h_order o
+        JOIN h_order_detail d ON o.id = d.order_id
+        GROUP BY DATE_FORMAT(o.add_time, '%Y-%m')
+        ORDER BY month
+    </select>
+
+    <resultMap id="reportMap" type="com.fxy.vo.ProjectVO">
+        <id property="projectId" column="projectId"/>
+        <result property="projectName" column="projectName"/>
+
+        <collection property="items" ofType="com.fxy.vo.ItemVO">
+            <id property="itemId" column="itemId"/>
+            <result property="name" column="itemName"/>
+            <result property="resume" column="resume"/>
+        </collection>
+    </resultMap>
+
+    <resultMap id="projectWithItemsMap" type="com.fxy.vo.ProjectVO">
+        <id property="projectId" column="projectId"/>
+        <result property="projectName" column="projectName"/>
+        <result property="price" column="price"/>
+        <collection property="selectedItems" ofType="com.fxy.vo.ItemVO">
+            <id property="itemId" column="itemId"/>
+            <result property="name" column="itemName"/>
+            <result property="status" column="itemStatus"/>
+            <result property="minVal" column="minVal"/>
+            <result property="maxVal" column="maxVal"/>
+        </collection>
+    </resultMap>
+</mapper>

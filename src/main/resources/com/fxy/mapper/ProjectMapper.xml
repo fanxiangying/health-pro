@@ -1,0 +1,161 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.ProjectMapper">
+
+    <!--插入项目-->
+    <insert id="addProject" useGeneratedKeys="true" keyProperty="projectVO.projectId">
+        insert into h_project (name, price, dept_id, status)
+        values (#{projectVO.name}, #{projectVO.price}, #{projectVO.deptId}, #{projectVO.status})
+    </insert>
+    <insert id="addItem">
+        insert into h_project_item(project_id,item_id)
+        values
+        <foreach collection="items" item="item" separator=",">
+            (#{projectId},#{item})
+        </foreach>
+    </insert>
+    <update id="updateProject">
+        update h_project
+        set name=#{projectVO.name},price=#{projectVO.price},dept_id=#{projectVO.deptId},status=#{projectVO.status}
+        where id=#{projectVO.projectId}
+    </update>
+    <update id="updateStatus">
+        update h_project set status=1-status where id=#{id}
+    </update>
+    <delete id="deleteProjectItem">
+        delete from h_project_item where project_id = #{projectId}
+    </delete>
+    <delete id="deleteProject">
+        delete from h_project where id = #{id}
+    </delete>
+    <select id="getAllItemList" resultType="com.fxy.pojo.Item">
+        select * from h_item
+    </select>
+    <select id="getById" resultType="com.fxy.vo.ProjectVO">
+        select p.id as projectId,
+               p.name,
+               p.price,
+               p.dept_id as deptId,
+               p.status
+        from h_project p
+        where p.id = #{projectId}
+    </select>
+    <select id="list" resultType="com.fxy.vo.ProjectVO">
+        select
+        p.id as projectId,
+        p.name,
+        p.price,
+        p.dept_id as deptId,
+        p.status
+        from h_project p
+        left join h_department d on d.id = p.dept_id
+        <where>
+            <if test="name != null and name != ''">
+                and p.name like concat('%', #{name}, '%')
+            </if>
+
+            <if test="deptName != null and deptName != ''">
+                and d.name like concat('%', #{deptName}, '%')
+            </if>
+
+            <if test="minPrice != null and minPrice > 0">
+                and p.price &gt;= #{minPrice}
+            </if>
+            <if test="maxPrice != null and maxPrice > 0">
+                and p.price &lt;= #{maxPrice}
+            </if>
+        </where>
+        limit #{start}, #{pageSize}
+    </select>
+
+    <select id="queryProjectCount" resultType="java.lang.Integer">
+        select count(1)
+        from h_project p
+        left join h_department d on d.id = p.dept_id
+        <where>
+            <if test="name != null and name != ''">
+                and p.name like concat('%', #{name}, '%')
+            </if>
+
+            <if test="deptName != null and deptName != ''">
+                and d.name like concat('%', #{deptName}, '%')
+            </if>
+
+            <if test="minPrice != null and minPrice > 0">
+                and p.price &gt;= #{minPrice}
+            </if>
+            <if test="maxPrice != null and maxPrice > 0">
+                and p.price &lt;= #{maxPrice}
+            </if>
+        </where>
+    </select>
+
+    <select id="countByDeptId" resultType="java.lang.Integer">
+        select count(1) from h_project where dept_id = #{deptId}
+    </select>
+    <!-- ① 项目 + 细项（联表结果要用 resultMap 聚合成 List） -->
+    <select id="listWithItems" resultMap="projectWithItemsMap">
+        SELECT
+            p.id        AS projectId,
+            p.name      AS name,
+            p.dept_id   AS deptId,
+            p.price     AS price,
+            p.status    AS status,
+
+            i.id        AS itemId,
+            i.name      AS itemName,
+            i.min_value AS minVal,
+            i.max_value AS maxVal,
+            i.unit      AS unit
+        FROM h_project p
+                 LEFT JOIN h_project_item pi ON pi.project_id = p.id
+                 LEFT JOIN h_item i ON i.id = pi.item_id
+        WHERE p.status = 1
+        ORDER BY p.id, pi.id
+    </select>
+
+    <!-- ② 聚合映射：一个 projectId 对应多个 item -->
+    <resultMap id="projectWithItemsMap" type="com.fxy.vo.ProjectVO">
+        <id property="projectId" column="projectId"/>
+        <result property="name" column="name"/>
+        <result property="deptId" column="deptId"/>
+        <result property="price" column="price"/>
+        <result property="status" column="status"/>
+
+        <!-- items 就是你要的“包含细项” -->
+        <collection property="items" ofType="com.fxy.vo.ItemVO">
+            <id property="id" column="itemId"/>
+            <result property="name" column="itemName"/>
+            <result property="minVal" column="minVal"/>
+            <result property="maxVal" column="maxVal"/>
+            <result property="unit" column="unit"/>
+        </collection>
+    </resultMap>
+
+    <select id="itemsByProjectId" resultType="com.fxy.pojo.Item">
+        SELECT i.id, i.name, i.unit, i.min_value AS minVal, i.max_value AS maxVal
+        FROM h_project_item pi
+                 JOIN h_item i ON i.id = pi.item_id
+        WHERE pi.project_id = #{projectId}
+          AND i.status != 2
+    </select>
+
+    <insert id="addItemsToProject">
+        insert into h_project_item(project_id, item_id)
+        values
+        <foreach collection="itemIds" item="itemId" separator=",">
+            (#{projectId}, #{itemId})
+        </foreach>
+    </insert>
+
+    <delete id="removeItemsFromProject">
+        delete from h_project_item
+        where project_id = #{projectId}
+        and item_id in
+        <foreach collection="itemIds" item="itemId" open="(" close=")" separator=",">
+            #{itemId}
+        </foreach>
+    </delete>
+
+</mapper>

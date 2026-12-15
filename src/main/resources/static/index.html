@@ -1,0 +1,19 @@
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>登录</title>
+</head>
+<body>
+<form action="http://127.0.0.1:8080/dologin" method="get">
+    <input type="text" placeholder="请输入账户" name="account">
+    <input type="password" placeholder="请输入密码" name="password">
+    <img src="http://127.0.0.1:8080/getCode" id="captcha">
+    <input type="submit" value="登录">
+</form>
+<script>
+    document.getElementById("captcha").onclick=function (){
+        this.src="http://127.0.0.1:8080/getCode?t="+Math.random();
+    }
+</script>
+</body>
+</html>

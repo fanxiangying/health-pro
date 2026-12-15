@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.DepartmentMapper">
+    <!--分页查询-->
+<!--    <select id="selectPage" resultType="com.fxy.pojo.Department">-->
+<!--        select id, name from h_department order by id limit #{start},#{pageSize}-->
+<!--    </select>-->
+    <select id="list" resultType="com.fxy.pojo.Department">
+        select id, name
+        from h_department
+        <where>
+            <if test="name != null and name != ''">
+                and name like concat('%', #{name}, '%')
+            </if>
+        </where>
+        order by id
+        limit #{start}, #{pageSize}
+    </select>
+    <select id="count" resultType="java.lang.Integer">
+        select count(*)
+        from h_department
+        <where>
+            <if test="name != null and name != ''">
+                and name like concat('%', #{name}, '%')
+            </if>
+        </where>
+    </select>
+
+    <!--查询总记录数-->
+    <select id="selectCount" resultType="int">
+        select count(*) from h_department
+    </select>
+
+    <!--查重-->
+    <select id="selectByName" resultType="java.lang.Integer">
+        select count(*) from h_department where name = #{name}
+    </select>
+    <!--添加-->
+    <insert id="insert">
+        insert into h_department(name) values (#{name})
+    </insert>
+
+    <!--修改-->
+    <select id="selectById" resultType="com.fxy.pojo.Department">
+        select * from h_department where id = #{id}
+    </select>
+    <select id="countByNameExcludeId" resultType="java.lang.Integer">
+        select count(*) from h_department  where name = #{name} and id != #{id}
+    </select>
+    <select id="queryAllDept" resultType="com.fxy.pojo.Department">
+        select * from h_department
+    </select>
+    <update id="update">
+        update h_department set name = #{name} where id = #{id}
+    </update>
+    <update id="deleteDept"><!--http://localhost:8080/department/deleteDept?id=1-->
+        update h_department set name=concat(name,'[已删除]') where id=#{id}
+        and name not like '%[已删除]'
+    </update>
+</mapper>

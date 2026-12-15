@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.UserMapper">
+    <insert id="addUser">
+        insert into h_user(account,pwd,name,phone,idcard,sex,birthday)
+        values (#{user.account},'123456',#{user.name},#{user.phone},#{user.idcard},#{user.sex},#{user.birthday})
+    </insert>
+
+    <update id="resetPassword">
+        update h_user set pwd=#{userVO.password} where id=#{userVO.id}
+    </update>
+
+    <update id="updateStatus">
+        update h_user set status=1-status where id=#{id}
+    </update>
+    <update id="deleteUser">
+        update h_user set status=2 where id=#{id}
+    </update>
+    <update id="updateUser">
+        update h_user
+        <set>
+            <if test="user.name != null">name = #{user.name},</if>
+            <if test="user.phone != null">phone = #{user.phone},</if>
+            <if test="user.idcard != null">idcard = #{user.idcard},</if>
+            <if test="user.sex != null">sex = #{user.sex},</if>
+            <if test="user.birthday != null">birthday = #{user.birthday},</if>
+            <if test="user.pwd != null">pwd = #{user.pwd},</if>
+            update_time = now()
+        </set>
+        where id = #{user.id}
+    </update>
+
+
+    <select id="queryAllUser" resultType="com.fxy.pojo.User">
+        select * from h_user
+    </select>
+    <select id="queryUserByInfo" resultType="com.fxy.pojo.User">
+        select * from h_user
+        <where>
+            <if test="userVO.account!=null and userVO.account!=''">
+                and account=#{userVO.account}
+            </if>
+
+            <if test="userVO.name!=null and userVO.name!=''">
+                and name like concat('%',#{userVO.name},'%')
+            </if>
+
+            <if test="userVO.status!=null and userVO.status!=''">
+                and status=#{userVO.status}
+            </if>
+                and status!=2
+        </where>
+        order by id desc
+        limit #{userVO.currentPage},#{userVO.pageSize}
+    </select>
+    <select id="queryUserCount" resultType="java.lang.Integer">
+        select count(*) from h_user
+        <where>
+            <if test="userVO.account!=null and userVO.account!=''">
+                and account like concat('%', #{userVO.account}, '%')
+            </if>
+
+            <if test="userVO.name!=null and userVO.name!=''">
+                and name like concat('%',#{userVO.name},'%')
+            </if>
+
+            <if test="userVO.status!=null and userVO.status!=''">
+                and status=#{userVO.status}
+            </if>
+                and status!=2
+        </where>
+    </select>
+    <select id="queryUserByAccount" resultType="java.lang.Integer">
+        select count(1) from h_user where account = #{account}
+    </select>
+    <select id="login" resultType="com.fxy.pojo.User">
+        select
+        id, account, pwd, name, phone, idcard, sex, birthday, status
+        from h_user
+        <where>
+            (account = #{account} or phone = #{account} or idcard = #{account})
+            and pwd = #{pwd}
+            and status = 1
+        </where>
+    </select>
+
+    <select id="countAge" resultType="com.fxy.vo.UserVO">
+        SELECT
+        CASE
+        WHEN TIMESTAMPDIFF(YEAR, birthday, CURDATE()) &lt; 18 THEN '18岁以下'
+        WHEN TIMESTAMPDIFF(YEAR, birthday, CURDATE()) BETWEEN 19 AND 30 THEN '19-30岁'
+        WHEN TIMESTAMPDIFF(YEAR, birthday, CURDATE()) BETWEEN 31 AND 40 THEN '31-40岁'
+        WHEN TIMESTAMPDIFF(YEAR, birthday, CURDATE()) BETWEEN 41 AND 50 THEN '41-50岁'
+        ELSE '51岁以上'
+        END AS ageRange,
+        COUNT(*) AS count
+        FROM h_user
+        WHERE status = 1
+        GROUP BY ageRange
+    </select>
+
+
+
+</mapper>

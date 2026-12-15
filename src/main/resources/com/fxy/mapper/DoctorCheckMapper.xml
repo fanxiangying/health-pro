@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.fxy.mapper.DoctorCheckMapper">
+    <insert id="insertItemResume">
+        INSERT INTO h_item_resume(order_id, project_id, item_id, admin_id, result, add_time, update_time)
+        VALUES(#{orderId}, #{projectId}, #{itemId}, #{adminId}, #{resume}, NOW(), NOW())
+    </insert>
+
+    <select id="selectOrderBaseByCondition" resultMap="orderBaseMap">
+        SELECT
+        o.id         AS id,
+        o.order_no   AS orderNo,
+        o.user_id    AS userId,
+        o.total_price AS totalPrice,
+        o.pay_status AS payStatus,
+        o.pay_method AS payMethod,
+        o.add_time   AS addTime,
+        u.id         AS u_id,
+        u.name       AS u_name,
+        u.phone      AS u_phone,
+        u.idcard     AS u_idcard,
+        u.sex        AS u_sex,
+        u.birthday   AS u_birthday
+        FROM h_order o
+        JOIN h_user u ON u.id = o.user_id
+        <where>
+            <if test="number != null and number != ''">
+                o.id = (SELECT c.order_id FROM h_check c WHERE c.number = #{number} LIMIT 1)
+            </if>
+            <if test="(number == null or number == '') and phone != null and phone != ''">
+                AND u.phone = #{phone}
+            </if>
+            <if test="(number == null or number == '') and (phone == null or phone == '') and idcard != null and idcard != ''">
+                AND u.idcard = #{idcard}
+            </if>
+        </where>
+        ORDER BY o.id DESC
+        LIMIT 1
+    </select>
+
+    <resultMap id="orderBaseMap" type="com.fxy.vo.OrderVO">
+        <id property="id" column="id"/>
+        <result property="orderNo" column="orderNo"/>
+        <result property="userId" column="userId"/>
+        <result property="totalPrice" column="totalPrice"/>
+        <result property="payStatus" column="payStatus"/>
+        <result property="payMethod" column="payMethod"/>
+        <result property="addTime" column="addTime"/>
+        <!-- 这里复用你 OrderVO 里的 user: com.fxy.pojo.User -->
+        <association property="user" javaType="com.fxy.pojo.User">
+            <id property="id" column="u_id"/>
+            <result property="name" column="u_name"/>
+            <result property="phone" column="u_phone"/>
+            <result property="idcard" column="u_idcard"/>
+            <result property="sex" column="u_sex"/>
+            <result property="birthday" column="u_birthday"/>
+        </association>
+    </resultMap>
+
+    <!-- 2) 查询订单下该科室的项目 + 项目包含细项 -->
+    <select id="selectDeptProjectsWithItems" resultMap="projectWithItemsMap">
+        SELECT
+            d.project_id AS projectId,
+            p.name       AS projectName,
+            d.price      AS price
+        FROM h_order_detail d
+        JOIN h_project p ON p.id = d.project_id
+        WHERE d.order_id = #{orderId}
+          AND p.dept_id = #{deptId}
+        ORDER BY d.id ASC
+    </select>
+
+    <resultMap id="projectWithItemsMap" type="com.fxy.vo.ProjectVO">
+        <id property="projectId" column="projectId"/>
+        <result property="projectName" column="projectName"/>
+        <result property="price" column="price"/>
+        <!-- 把细项放到 items 字段里 -->
+        <collection property="items"
+                    ofType="com.fxy.vo.ItemVO"
+                    column="projectId"
+                    select="selectItemsByProjectId"/>
+    </resultMap>
+
+    <!-- 3) 按项目ID查项目包含的所有细项（h_project_item -> h_item） -->
+    <select id="selectItemsByProjectId" resultType="com.fxy.vo.ItemVO">
+        SELECT
+            i.id         AS id,
+            i.name       AS name,
+            i.min_value  AS minVal,
+            i.max_value  AS maxVal,
+            i.unit       AS unit
+        FROM h_project_item pi
+        JOIN h_item i ON pi.item_id = i.id
+        WHERE pi.project_id = #{projectId}
+        ORDER BY pi.id ASC
+    </select>
+
+</mapper>

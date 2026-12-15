@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.AdminMapper">
+
+    <select id="login" resultType="com.fxy.pojo.Admin">
+        select * from h_admin where account=#{account} and pwd=#{pwd}
+    </select>
+
+    <select id="selectPage" resultType="com.fxy.pojo.Department">
+        select id,name from h_department order by id limit #{start},#{pageSize}
+    </select>
+
+    <select id="count" resultType="java.lang.Integer">
+        select count(1) from h_admin
+        <where>
+            <if test="account != null and account != ''">
+                and account = #{account}
+            </if>
+            <if test="name != null and name != ''">
+                and name like concat('%', #{name}, '%')
+            </if>
+            <if test="deptId != null">
+                and dept_id = #{deptId}
+            </if>
+            <if test="roleId != null">
+                and role_id = #{roleId}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+    </select>
+
+    <select id="queryAllAdmin" resultType="com.fxy.pojo.Admin">
+        select * from h_admin
+    </select>
+
+    <select id="queryAdminByInfo" resultType="com.fxy.pojo.Admin">
+        SELECT
+        a.*,
+        r.r_name AS roleName,d.name AS deptName FROM h_admin a
+        LEFT JOIN h_role r ON a.role_id = r.id
+        LEFT JOIN h_department d ON a.dept_id = d.id
+        <where>
+            <if test="adminVO.account != null and adminVO.account != ''">
+                AND a.account = #{adminVO.account}
+            </if>
+            <if test="adminVO.name != null and adminVO.name != ''">
+                AND a.name LIKE CONCAT('%', #{adminVO.name}, '%')
+            </if>
+            <if test="adminVO.status != null and adminVO.status != ''">
+                AND a.status = #{adminVO.status}
+            </if>
+            <if test="adminVO.roleId != null and adminVO.roleId != ''">
+                AND a.role_id = #{adminVO.roleId}
+            </if>
+            <if test="adminVO.deptId != null and adminVO.deptId != ''">
+                AND a.dept_id = #{adminVO.deptId}
+            </if>
+        </where>
+        ORDER BY a.id DESC
+        LIMIT #{adminVO.currentPage}, #{adminVO.pageSize}
+    </select>
+    <insert id="addAdmin">
+        insert into h_admin(account,pwd,role_id,name,dept_id)
+        values(#{account},#{pwd},#{roleId},#{name},#{deptId})
+    </insert>
+
+    <update id="updatePwd">
+        update h_admin set pwd=#{pwd} where id=#{id}
+    </update>
+
+    <update id="updateStatus">
+        update h_admin set status=1-status where id=#{id}
+    </update>
+
+    <update id="deleteAdmin">
+        update h_admin set status=2 where id=#{id}
+    </update>
+
+    <update id="updateAdmin">
+        update h_admin
+        <set>
+            <if test="admin.name != null">name = #{admin.name},</if>
+            <if test="admin.pwd != null">pwd = #{admin.pwd},</if>
+            <if test="admin.roleId != null">role_id = #{admin.roleId},</if>
+            <if test="admin.deptId != null">dept_id = #{admin.deptId},</if>
+        </set>
+        where id = #{admin.id}
+    </update>
+</mapper>

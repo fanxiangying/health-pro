@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.fxy.mapper.ItemMapper">
+    <select id="queryItemsByProjectId" resultType="com.fxy.pojo.Item">
+        SELECT
+            i.id,
+            i.name
+        FROM h_item i
+        INNER JOIN h_project_item pi ON i.id = pi.item_id
+        WHERE pi.project_id = #{projectId} AND i.status = 1
+    </select>
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id">
+        insert into h_item(name, max_value, min_value, unit, status)
+        values(#{item.name}, #{item.maxVal}, #{item.minVal}, #{item.unit}, #{item.status})
+    </insert>
+    <insert id="insertItemDept">
+        insert into h_project_item(item_id, dept_id)
+        values (#{itemId}, #{deptId})
+    </insert>
+    <insert id="insertItemProjectRelation">
+        INSERT INTO h_project_item (item_id, project_id)
+        VALUES (
+                   #{itemId},
+                   (SELECT id FROM h_project WHERE dept_id = #{deptId} LIMIT 1)
+            )
+    </insert>
+
+    <update id="update">
+        update h_item
+        <set>
+            <if test="item.name != null and item.name != ''">
+                name = #{item.name},
+            </if>
+            <if test="item.maxVal != null and item.maxVal != ''">
+                max_value = #{item.maxVal},
+            </if>
+            <if test="item.minVal != null and item.minVal != ''">
+                min_value = #{item.minVal},
+            </if>
+            <if test="item.unit != null and item.unit != ''">
+                unit = #{item.unit},
+            </if>
+            <!-- 如果需要更新状态，放开 -->
+            <if test="item.status != null">
+                status = #{item.status},
+            </if>
+        </set>
+        where id = #{item.id}
+    </update>
+
+    <update id="delete">
+        update h_item set status=2 where id=#{id}
+    </update>
+    <update id="updateStatus">
+        update h_item set status=1-status where id=#{id}
+    </update>
+
+    <select id="query" resultType="com.fxy.pojo.Item">
+        SELECT
+        i.id,
+        i.name,
+        i.unit,
+        i.min_value AS minVal,
+        i.max_value AS maxVal,
+        i.status,
+        d.name AS deptName
+        FROM h_item i
+        LEFT JOIN h_project_item pi ON i.id = pi.item_id
+        LEFT JOIN h_project p ON pi.project_id = p.id
+        LEFT JOIN h_department d ON p.dept_id = d.id
+        WHERE i.status != 2
+        <if test="itemVO.name != null and itemVO.name != ''">
+            AND i.name LIKE CONCAT('%', #{itemVO.name}, '%')
+        </if>
+        <if test="itemVO.status != null">
+            AND i.status = #{itemVO.status}
+        </if>
+        GROUP BY i.id
+        LIMIT #{itemVO.start}, #{itemVO.pageSize}
+    </select>
+
+
+    <select id="queryCount" resultType="java.lang.Integer">
+        SELECT COUNT(DISTINCT i.id)
+        FROM h_item i
+        LEFT JOIN h_project_item pi ON i.id = pi.item_id
+        LEFT JOIN h_project p ON pi.project_id = p.id
+        WHERE i.status != 2
+        <if test="itemVO.name != null and itemVO.name != ''">
+            AND i.name LIKE CONCAT('%', #{itemVO.name}, '%')
+        </if>
+        <if test="itemVO.status != null">
+            AND i.status = #{itemVO.status}
+        </if>
+    </select>
+
+    <select id="queryItemByName" resultType="com.fxy.pojo.Item">
+        select * from h_item where name=#{name}  and status!=2
+    </select>
+    <select id="countItemUsed" resultType="java.lang.Integer">
+        SELECT COUNT(*)
+        FROM h_project_item
+        WHERE item_id = #{itemId}
+    </select>
+</mapper>
